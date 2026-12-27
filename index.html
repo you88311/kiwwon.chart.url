@@ -70,6 +70,13 @@
 
   function start() {
     if (!show()) return;
+    // 주소에 s=1 이 있으면 아이폰 단축어 '종목복사'에 종목명을 넘긴다 (복사와 앱 열기는 단축어가 한다)
+    if (new URLSearchParams(location.search).get("s") === "1") {
+      $("msg").textContent = "자동으로 안 열리면 위 버튼을 누르세요.";
+      location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("종목복사") +
+        "&input=text&text=" + encodeURIComponent(stock);
+      return;
+    }
     copy(stock).then(function (done) {
       if (!done) return;
       $("msg").textContent = "복사했습니다: " + stock;

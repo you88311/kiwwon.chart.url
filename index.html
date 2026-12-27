@@ -5,36 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>차트 열기</title>
+<title>종목명 복사</title>
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-         align-items: center; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box;
+         align-items: center; justify-content: center; gap: 20px; padding: 24px; box-sizing: border-box;
          font: 17px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif; text-align: center; }
-  a { display: block; width: 100%; max-width: 320px; padding: 18px; box-sizing: border-box; border-radius: 14px;
-      background: #1457d9; color: #fff; font-size: 19px; font-weight: 600; text-decoration: none; }
-  p { margin: 0; }
+  h1 { margin: 0; font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
+  a { display: block; width: 100%; max-width: 340px; padding: 24px 18px; box-sizing: border-box; border-radius: 16px;
+      background: #1457d9; color: #fff; font-size: 20px; font-weight: 600; text-decoration: none; }
+  p { margin: 0; min-height: 1.5em; }
   [hidden] { display: none; }
 </style>
 </head>
 <body>
-<p id="msg">종목코드가 없는 주소입니다.</p>
-<a id="open" hidden>영웅문 차트 열기</a>
+<h1 id="name"></h1>
+<a id="open" hidden>종목명 복사하고 영웅문 열기</a>
+<p id="msg" role="status"></p>
 <script>
-  // 주소의 # 뒤 종목코드(6자리)로 영웅문S# 차트(화면 0600)를 연다. # 뒤는 서버로 전송되지 않는다.
-  function go() {
-    var code = location.hash.slice(1).toUpperCase();
-    var ok = /^[0-9A-Z]{6}$/.test(code);
-    var a = document.getElementById("open");
-    a.hidden = !ok;
-    document.getElementById("msg").textContent =
-      ok ? "자동으로 열리지 않으면 아래 버튼을 누르세요." : "종목코드가 없는 주소입니다.";
-    if (!ok) return;
-    a.href = "heromts://applink?code=" + code + "&menu=0600&from=";
-    location.href = a.href;
+  // 주소: #종목코드/종목명. # 뒤는 서버로 전송되지 않는다.
+  // 아이폰은 사용자가 눌러야만 복사를 허용하므로, 버튼 한 번에 복사와 앱 열기를 같이 한다.
+  var stock = "";
+  var $ = function (id) { return document.getElementById(id); };
+
+  function show() {
+    var parts = location.hash.slice(1).split("/");
+    var code = parts[0].toUpperCase();
+    try { stock = decodeURIComponent(parts.slice(1).join("/")).trim().slice(0, 60); } catch (e) { stock = ""; }
+    var ok = /^[0-9A-Z]{6}$/.test(code) && stock !== "";
+    $("name").textContent = ok ? stock : "";
+    $("open").hidden = !ok;
+    $("msg").textContent = ok ? "" : "종목 정보가 없는 주소입니다.";
+    if (ok) $("open").href = "heromts://applink?code=" + code + "&menu=&from=";
   }
-  addEventListener("hashchange", go);
-  go();
+
+  function copy(text) {
+    var t = document.createElement("textarea");
+    t.value = text;
+    t.readOnly = true;
+    t.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+    document.body.appendChild(t);
+    t.select();
+    t.setSelectionRange(0, text.length);
+    var done = false;
+    try { done = document.execCommand("copy"); } catch (e) { /* 아래 방법으로 */ }
+    t.remove();
+    if (!done && navigator.clipboard) { navigator.clipboard.writeText(text).catch(function () {}); done = true; }
+    return done;
+  }
+
+  $("open").addEventListener("click", function () {   // 링크 이동(앱 열기)은 막지 않는다
+    $("msg").textContent = copy(stock) ? "복사했습니다: " + stock : "복사하지 못했습니다. 위 종목명을 길게 눌러 복사하세요.";
+  });
+  addEventListener("hashchange", show);
+  show();
 </script>
 </body>
 </html>

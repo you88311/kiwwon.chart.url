@@ -24,7 +24,8 @@
 <p id="msg" role="status"></p>
 <script>
   // 주소: #종목코드/종목명. # 뒤는 서버로 전송되지 않는다.
-  // 아이폰은 사용자가 눌러야만 복사를 허용하므로, 버튼 한 번에 복사와 앱 열기를 같이 한다.
+  // 열리자마자 복사를 시도하고, 정말 복사됐을 때만 바로 앱을 연다.
+  // 아이폰이 막으면(직접 눌러야 허용) 버튼 한 번에 복사와 앱 열기를 같이 한다.
   var stock = "";
   var $ = function (id) { return document.getElementById(id); };
 
@@ -37,9 +38,10 @@
     $("open").hidden = !ok;
     $("msg").textContent = ok ? "" : "종목 정보가 없는 주소입니다.";
     if (ok) $("open").href = "heromts://applink?code=" + code + "&menu=&from=";
+    return ok;
   }
 
-  function copy(text) {
+  function copyNow(text) {
     var t = document.createElement("textarea");
     t.value = text;
     t.readOnly = true;
@@ -50,15 +52,32 @@
     var done = false;
     try { done = document.execCommand("copy"); } catch (e) { /* 아래 방법으로 */ }
     t.remove();
-    if (!done && navigator.clipboard) { navigator.clipboard.writeText(text).catch(function () {}); done = true; }
     return done;
   }
 
+  // 복사가 끝나면 true, 막히면 false
+  function copy(text) {
+    if (copyNow(text)) return Promise.resolve(true);
+    if (!navigator.clipboard) return Promise.resolve(false);
+    return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+  }
+
   $("open").addEventListener("click", function () {   // 링크 이동(앱 열기)은 막지 않는다
-    $("msg").textContent = copy(stock) ? "복사했습니다: " + stock : "복사하지 못했습니다. 위 종목명을 길게 눌러 복사하세요.";
+    copy(stock).then(function (done) {
+      $("msg").textContent = done ? "복사했습니다: " + stock : "복사하지 못했습니다. 위 종목명을 길게 눌러 복사하세요.";
+    });
   });
-  addEventListener("hashchange", show);
-  show();
+
+  function start() {
+    if (!show()) return;
+    copy(stock).then(function (done) {
+      if (!done) return;
+      $("msg").textContent = "복사했습니다: " + stock;
+      location.href = $("open").href;
+    });
+  }
+  addEventListener("hashchange", start);
+  start();
 </script>
 </body>
 </html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>차트 열기</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+         align-items: center; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box;
+         font: 17px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif; text-align: center; }
+  a { display: block; width: 100%; max-width: 320px; padding: 18px; box-sizing: border-box; border-radius: 14px;
+      background: #1457d9; color: #fff; font-size: 19px; font-weight: 600; text-decoration: none; }
+  p { margin: 0; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<p id="msg">종목코드가 없는 주소입니다.</p>
+<a id="open" hidden>영웅문 차트 열기</a>
+<script>
+  // 주소의 # 뒤 종목코드(6자리)로 영웅문S# 차트(화면 0600)를 연다. # 뒤는 서버로 전송되지 않는다.
+  function go() {
+    var code = location.hash.slice(1).toUpperCase();
+    var ok = /^[0-9A-Z]{6}$/.test(code);
+    var a = document.getElementById("open");
+    a.hidden = !ok;
+    document.getElementById("msg").textContent =
+      ok ? "자동으로 열리지 않으면 아래 버튼을 누르세요." : "종목코드가 없는 주소입니다.";
+    if (!ok) return;
+    a.href = "heromts://applink?code=" + code + "&menu=0600&from=";
+    location.href = a.href;
+  }
+  addEventListener("hashchange", go);
+  go();
+</script>
+</body>
+</html>
